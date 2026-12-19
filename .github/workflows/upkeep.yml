@@ -1,0 +1,50 @@
+# Monthly upkeep for the public starter repo: bump the Agents SDK and
+# Wrangler, prove the starter still typechecks and builds, and open a pull
+# request for a person to review. It never deploys and never merges.
+name: Monthly dependency upkeep
+
+on:
+  schedule:
+    - cron: "0 6 1 * *" # 06:00 UTC on the 1st of every month
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Bump agents and wrangler
+        run: |
+          npm install agents@latest
+          npm install --save-dev wrangler@latest
+          # The Agents SDK pins one exact MCP client version as a peer.
+          MCP_CLIENT=$(npm view agents@latest peerDependencies --json | jq -r '."@modelcontextprotocol/client"')
+          npm install --save-exact "@modelcontextprotocol/client@${MCP_CLIENT}"
+
+      - name: Typecheck and build (no deploy)
+        run: npm run check
+
+      - name: Open a pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: upkeep/monthly-deps
+          commit-message: "chore: bump agents and wrangler"
+          title: "Monthly upkeep: bump agents and wrangler"
+          body: |
+            Automated monthly bump of `agents`, `wrangler` and the MCP client
+            version `agents` asks for. Typecheck and `wrangler deploy --dry-run`
+            passed. Please try "Connect UseMyContext" with `npm run dev` before
+            merging.
+          delete-branch: true

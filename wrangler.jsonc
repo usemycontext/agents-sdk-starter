@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agents-sdk-usemycontext",
+  "main": "src/server.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The chat page in public/ is served as static assets. Everything else
+  // (the /agents/... routes) falls through to the Worker.
+  "assets": { "directory": "public", "not_found_handling": "none" },
+
+  // Workers AI: the model runs on Cloudflare, no API key needed.
+  "ai": { "binding": "AI" },
+
+  // One Durable Object per chat. It holds the conversation and the OAuth
+  // tokens the Agents SDK needs for the UseMyContext connection.
+  "durable_objects": {
+    "bindings": [{ "name": "ContextChat", "class_name": "ContextChat" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ContextChat"] }],
+
+  "observability": { "enabled": true }
+
+  // OPTIONAL - Cloudflare Agent Memory (private beta, waitlist).
+  // When your account has access, add the binding the beta docs give you,
+  // named MEMORY, then uncomment the AGENT MEMORY block in src/server.ts.
+  // The binding format is not public yet, so it is not guessed here.
+}

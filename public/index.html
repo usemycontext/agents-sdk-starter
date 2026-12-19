@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agents SDK + UseMyContext starter</title>
+  <style>
+    :root { font-family: system-ui, sans-serif; color: #1c1c1c; background: #fafaf7; }
+    body { max-width: 680px; margin: 0 auto; padding: 24px 16px; }
+    h1 { font-size: 1.3rem; margin: 0 0 4px; }
+    .sub { color: #555; margin: 0 0 16px; }
+    .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+    button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #1f3d2b; background: #1f3d2b; color: #fff; cursor: pointer; }
+    button.ghost { background: transparent; color: #1f3d2b; }
+    button:disabled { opacity: .5; cursor: default; }
+    #status { font-size: .9rem; color: #555; }
+    #log { border: 1px solid #ddd; border-radius: 10px; background: #fff; padding: 12px; min-height: 280px; max-height: 60vh; overflow-y: auto; }
+    .msg { margin: 0 0 12px; white-space: pre-wrap; line-height: 1.45; }
+    .msg b { display: block; font-size: .8rem; color: #666; }
+    form { display: flex; gap: 8px; margin-top: 12px; }
+    input { flex: 1; font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #bbb; }
+  </style>
+</head>
+<body>
+  <h1>Agents SDK + UseMyContext</h1>
+  <p class="sub">Ask something about you. Connect UseMyContext and ask again.</p>
+
+  <div class="bar">
+    <button id="connect">Connect UseMyContext</button>
+    <button id="disconnect" class="ghost" hidden>Disconnect</button>
+    <button id="reset" class="ghost">New chat</button>
+    <span id="status">Checking...</span>
+  </div>
+
+  <div id="log"></div>
+
+  <form id="form">
+    <input id="input" placeholder="What should I cook tonight?" autocomplete="off" maxlength="4000">
+    <button id="send">Send</button>
+  </form>
+
+  <script>
+    // Each browser gets its own chat (one Durable Object), named by a random id.
+    // A real app would tie this to its own signed-in user instead.
+    let chatId = localStorage.getItem("chatId");
+    if (!chatId) { chatId = crypto.randomUUID(); localStorage.setItem("chatId", chatId); }
+    const base = "/agents/context-chat/" + encodeURIComponent(chatId) + "/";
+
+    const $ = (id) => document.getElementById(id);
+    const log = $("log");
+
+    function addMessage(who, text) {
+      const p = document.createElement("p");
+      p.className = "msg";
+      const b = document.createElement("b");
+      b.textContent = who;
+      p.append(b, document.createTextNode(text));
+      log.append(p);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function call(action, body) {
+      const res = await fetch(base + action, {
+        method: body === undefined ? "GET" : "POST",
+        headers: { "content-type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function showState(state) {
+      const ready = state === "ready";
+      $("status").textContent = ready ? "UseMyContext connected"
+        : state === "not_connected" ? "UseMyContext not connected"
+        : state === "authenticating" ? "Waiting for sign-in"
+        : "UseMyContext: " + state;
+      $("connect").hidden = ready;
+      $("disconnect").hidden = state === "not_connected";
+    }
+
+    async function refresh(withHistory) {
+      const s = await call("status");
+      showState(s.state);
+      if (withHistory) {
+        log.textContent = "";
+        for (const m of s.messages) addMessage(m.role === "user" ? "You" : "Assistant", m.content);
+      }
+      return s;
+    }
+
+    $("connect").onclick = async () => {
+      $("connect").disabled = true;
+      try {
+        const r = await call("connect", {});
+        if (r.authUrl) { window.location.href = r.authUrl; return; }
+        await refresh(false);
+      } catch (e) { $("status").textContent = e.message; }
+      $("connect").disabled = false;
+    };
+
+    $("disconnect").onclick = async () => {
+      await call("disconnect", {});
+      await refresh(false);
+    };
+
+    $("reset").onclick = async () => {
+      await call("reset", {});
+      log.textContent = "";
+    };
+
+    $("form").onsubmit = async (e) => {
+      e.preventDefault();
+      const text = $("input").value.trim();
+      if (!text) return;
+      $("input").value = "";
+      $("send").disabled = true;
+      addMessage("You", text);
+      try {
+        const r = await call("chat", { message: text });
+        addMessage("Assistant", r.reply);
+      } catch (err) { addMessage("Error", err.message); }
+      $("send").disabled = false;
+      $("input").focus();
+    };
+
+    // Coming back from the UseMyContext sign-in page: the connection finishes
+    // in the background, so check a few times.
+    (async () => {
+      const back = new URLSearchParams(location.search);
+      let s = await refresh(true).catch(() => null);
+      if (back.has("error")) {
+        $("status").textContent = "Sign-in did not finish: " + back.get("error");
+        history.replaceState(null, "", "/");
+      }
+      if (back.has("connected")) {
+        history.replaceState(null, "", "/");
+        for (let i = 0; i < 10 && s && s.state !== "ready"; i++) {
+          await new Promise((r) => setTimeout(r, 1000));
+          s = await refresh(false).catch(() => s);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
