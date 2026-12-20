@@ -34,7 +34,7 @@ const CLIENT_NAME = "Agents SDK starter";
 // so reasoning is switched off and the reply gets a generous token budget:
 // with reasoning on and a small budget, reasoning models can return an empty
 // answer on long, tool-heavy prompts.
-const MODEL_ID = "@cf/deepseek-ai/deepseek-v4.1-flash-1017";
+const MODEL_ID = "@cf/deepseek-ai/deepseek-v4.1-flash-1214";
 const MAX_OUTPUT_TOKENS = 4096;
 const MAX_TOOL_STEPS = 6;
 const MAX_HISTORY = 30;
