@@ -3,8 +3,8 @@
 A small chat agent on the [Cloudflare Agents SDK](https://developers.cloudflare.com/agents/)
 that can read the person's own context through UseMyContext.
 
-UseMyContext is the AI Context Manager you own. A person keeps their profile, facts and
-files there once, and any AI app they connect can read it over MCP, with their
+UseMyContext is the AI Context Manager you own. A person keeps their facts, files and
+clouds there once, and any AI app they connect can read it over MCP, with their
 permission. This starter shows the whole loop in a handful of files: a "Connect
 UseMyContext" button, the standard OAuth sign-in on UseMyContext's own page, and a
 Workers AI model that calls the UseMyContext tools (`profile`, `ask_docs`,
@@ -13,7 +13,7 @@ day one without building a profile system, and the person stays in control of it
 
 ## Before and after
 
-The same question, asked by a person whose (fictional) UseMyContext profile says:
+The same question, asked by a person whose (fictional) UseMyContext context says:
 
 > Sam Rivera. Vegetarian. Allergic to peanuts. Cooks for two on weeknights, 30 minutes
 > max. Has a cast-iron pan and a rice cooker. Trying to eat more protein.
