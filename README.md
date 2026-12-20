@@ -73,7 +73,7 @@ How it works:
   sign-in link. The page sends the browser there. After sign-in, the SDK handles the
   callback at `/agents/context-chat/<chat-id>/callback` and stores the tokens.
 - **Chat** runs `generateText` with `this.mcp.getAITools()`, so the model can call the
-  UseMyContext tools. The model is `@cf/deepseek-ai/deepseek-v4.1-flash-1017` with
+  UseMyContext tools. The model is `@cf/deepseek-ai/deepseek-v4.1-flash-1214` with
   reasoning off and `maxOutputTokens: 4096`; swap in any Workers AI model that supports
   function calling.
 - **The system prompt** tells the model to call `profile` first when a question is
