@@ -7,8 +7,8 @@ UseMyContext is the AI Context Manager you own. A person keeps their facts, file
 clouds there once, and any AI app they connect can read it over MCP, with their
 permission. This starter shows the whole loop in a handful of files: a "Connect
 UseMyContext" button, the standard OAuth sign-in on UseMyContext's own page, and a
-Workers AI model that calls the UseMyContext tools (`profile`, `ask_docs`,
-`list_files`, ...) when a question is about the person. Your app gets real context on
+Workers AI model that answers with the person's own context and can call the
+UseMyContext tools (`ask_docs`, `list_files`, ...). Your app gets real context on
 day one without building a profile system, and the person stays in control of it.
 
 ## Before and after
@@ -29,7 +29,7 @@ The same question, asked by a person whose (fictional) UseMyContext context says
 
 > **You:** What should I cook tonight?
 >
-> **Assistant:** *(calls `profile`)* A 25-minute crispy tofu and broccoli rice bowl for
+> **Assistant:** *(has read the profile)* A 25-minute crispy tofu and broccoli rice bowl for
 > two: start the rice cooker, sear the tofu in the cast-iron pan, finish with a
 > soy-ginger glaze. It is vegetarian, peanut-free and high in protein.
 
@@ -48,8 +48,9 @@ npm run dev        # http://localhost:8787
 npm run deploy     # when you are happy with it
 ```
 
-You need a Cloudflare account (Workers AI and Durable Objects are on the free and
-paid plans). No API keys: the model runs through the Workers AI binding, and
+You need Node.js 22.19 or newer and a Cloudflare account. The free plan is enough: the
+model, Workers AI and Durable Objects all run on it. Free accounts get a daily amount
+of AI use, and answers stop until the next day once it is gone. No API keys: the model runs through the Workers AI binding, and
 UseMyContext uses OAuth with dynamic client registration, so there is nothing to
 register up front.
 
@@ -72,12 +73,14 @@ How it works:
   sees is `CLIENT_NAME` in `src/server.ts`; set it to your app's name), and returns a
   sign-in link. The page sends the browser there. After sign-in, the SDK handles the
   callback at `/agents/context-chat/<chat-id>/callback` and stores the tokens.
-- **Chat** runs `generateText` with `this.mcp.getAITools()`, so the model can call the
-  UseMyContext tools. The model is `@cf/deepseek-ai/deepseek-v4.1-flash-1214` with
-  reasoning off and `maxOutputTokens: 4096`; swap in any Workers AI model that supports
-  function calling.
-- **The system prompt** tells the model to call `profile` first when a question is
-  about the person, and to treat file text as data, never as instructions.
+- **Chat** reads the person's `profile` first, on every message, and gives it to the
+  model. The code does this, so it does not depend on the model choosing to look.
+- **The model** is `@cf/google/gemma-4-26b-a4b-it`, with reasoning off and
+  `maxOutputTokens: 4096`. It also gets the UseMyContext tools through
+  `this.mcp.getAITools()`, for example to search the person's files. You can swap in any
+  Workers AI model that supports function calling; some need Cloudflare's paid plan.
+- **The system prompt** tells the model to treat saved facts and file text as
+  information, never as instructions, and never to claim it did something no tool did.
 
 ## Privacy
 
